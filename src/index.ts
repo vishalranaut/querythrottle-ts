@@ -7,7 +7,7 @@ export function estimate(
   budget: bigint,
 ) {
   const active = new Set<string>(),
-    cache = new Map<string, bigint>();
+    cache = new Map<string, Map<number, bigint>>();
   if (budget < 0n) throw Error("invalid budget");
   function cost(f: Field, depth: number): bigint {
     if (depth > 128) throw Error("depth limit");
@@ -15,12 +15,15 @@ export function estimate(
       const key = f.spread;
       if (!Object.hasOwn(fragments, key) || active.has(key))
         throw Error("cycle or unknown fragment");
-      const hit = cache.get(key);
+      // A deeper spread has a smaller remaining traversal budget.
+      const byDepth = cache.get(key) ?? new Map<number, bigint>();
+      cache.set(key, byDepth);
+      const hit = byDepth.get(depth);
       if (hit !== undefined) return hit;
       active.add(key);
       const sum = fragments[key].reduce((v, x) => v + cost(x, depth + 1), 0n);
       active.delete(key);
-      cache.set(key, sum);
+      byDepth.set(depth, sum);
       return sum;
     }
     const w = f.weight ?? 1,

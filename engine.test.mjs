@@ -23,3 +23,15 @@ test("nested fanout remains exact and cycles fail closed", () => {
   a.throws(() => estimate([{ spread: "a" }], { a: [{ spread: "a" }] }, 1n));
   a.throws(() => estimate([{ name: "bad", weight: -1 }], {}, 2n));
 });
+
+test("cached fragments obey the depth limit at each use site", () => {
+  const leaf = { spread: "leaf" };
+  const fragments = { leaf: [{ name: "id" }] };
+  let deep = leaf;
+  for (let i = 0; i < 127; i++) deep = { name: "n", children: [deep] };
+  a.equal(estimate([leaf, deep], fragments, 200n).total, 129n);
+  deep = { name: "n", children: [deep] };
+  for (const roots of [[deep, leaf], [leaf, deep]]) {
+    a.throws(() => estimate(roots, fragments, 200n), /depth limit/);
+  }
+});
