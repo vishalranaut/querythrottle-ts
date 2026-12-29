@@ -31,7 +31,7 @@ test("cached fragments obey the depth limit at each use site", () => {
   for (let i = 0; i < 127; i++) deep = { name: "n", children: [deep] };
   a.equal(estimate([leaf, deep], fragments, 200n).total, 129n);
   deep = { name: "n", children: [deep] };
-  for (const roots of [[deep, leaf], [leaf, deep]]) {
-    a.throws(() => estimate(roots, fragments, 200n), /depth limit/);
-  }
+  const limit = /depth limit/;
+  a.throws(() => estimate([deep, leaf], fragments, 200n), limit);
+  a.throws(() => estimate([leaf, deep], fragments, 200n), limit);
 });
